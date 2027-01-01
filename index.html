@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EE team board</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; script-src 'unsafe-inline' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/ https://keithcysu-beep.github.io; img-src data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23ffcf00'/%3E%3Cpath d='M4 4h8v2H6v1h5v2H6v1h6v2H4z' fill='%2317191c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17191c);--ink:light-dark(#17191c,#f1f1ee);--mute:light-dark(#55595f,#b3b7bd);--line:light-dark(#d3d4d2,#3b3f45);--soft:light-dark(#f2f1ec,#23262a);--yellow:light-dark(#ffcf00,#e9bb00)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+:focus-visible{outline:3px solid #0a62d0;outline-offset:2px}
+html:not([lang=zh-Hant]) .zh,html[lang=zh-Hant] .en,[hidden]{display:none!important}
+#in{position:fixed;inset:0;z-index:50;overflow:auto;background:var(--bg)}
+#in .top{background:var(--yellow);color:#17191c;padding:22px max(5vw,16px)}#in .top div{max-width:560px;margin:auto;display:flex;gap:14px;align-items:center}
+#in h1{font-size:clamp(26px,6vw,34px);line-height:1.15;margin:0 auto 0 0}
+#in .box{max-width:560px;margin:auto;padding:36px 16px;display:grid;gap:18px;justify-items:start}
+#in h2{font-size:28px;line-height:1.2;margin:0}#in p{margin:0}#in .mute{color:var(--mute);font-size:15px}
+#in button{font:600 17px/1.2 Barlow,"Noto Sans TC",sans-serif;min-height:46px;padding:13px 20px;border:0;border-radius:4px;cursor:pointer;background:var(--ink);color:var(--bg)}
+#in button:disabled{opacity:.55;cursor:default}#in #inlang{background:#17191c;color:#fff}
+#innote,#ingnote{font-weight:600;border-left:4px solid var(--yellow);padding-left:14px}
+#in details{width:100%;border-top:1px solid var(--line);padding-top:8px}#in summary{cursor:pointer;font-weight:600;padding-block:10px}
+#incode{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}#incode label{flex-basis:100%}
+#incode input{flex:1 1 180px;min-width:0;font:600 20px/1.2 Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;min-height:48px;padding:10px 12px;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:4px}
+#ing{min-height:44px;color-scheme:light}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="in" hidden>
+<div class="top"><div><h1><span class="en">EE team board</span><span class="zh">EE 團隊公告欄</span></h1><button id="inlang" type="button"><span class="en" lang="zh-Hant">中文</span><span class="zh" lang="en">English</span></button></div></div>
+<main class="box">
+<p id="innote" role="status" hidden></p>
+<div id="inwait"><p><span class="en">Opening the board…</span><span class="zh">正在打開公告欄…</span></p></div>
+<div id="inretry" hidden><button type="button"><span class="en">Try again</span><span class="zh">再試一次</span></button></div>
+<div id="inform" hidden style="display:contents">
+<h2><span class="en">Sign in</span><span class="zh">登入</span></h2>
+<p><span class="en">Only for the team. Use your company Google account.</span><span class="zh">這個網站只給團隊使用，請用公司的 Google 帳號登入。</span></p>
+<div id="ing"></div><p id="ingnote" role="status" hidden></p>
+<details><summary><span class="en">I do not have a company account yet</span><span class="zh">我還沒有公司帳號</span></summary>
+<form id="incode"><label for="intext"><span class="en">Temporary code from your team leader</span><span class="zh">主管給你的臨時代碼</span></label><input id="intext" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"><button><span class="en">Open</span><span class="zh">進入</span></button></form></details>
+<p id="inback" hidden><button type="button"><span class="en">Back</span><span class="zh">返回</span></button></p>
+</div>
+</main></div>
+<script>
+{
+// The public part of the team board: only signing in. Everything here can be read by anybody, so never put rules, names or links in this file.
+// The board itself (app.html) comes from the team's Apps Script (login.gs) after signing in.
+// Address of its own deployment. Never the one of the page with the team password: that page would stop working.
+const API='https://script.google.com/macros/s/AKfycbxHJnQE0mVgQrebKpSD5EZPSUL0CbF0enomsqvQTP3tpyjQ2062XTmf_1yG5aEdv5Dl/exec';
+const CLIENT='216595450032-8h3f4ie7pihfs0ftui26or3dhnnhfjc2.apps.googleusercontent.com'; // the Google client ID. Not a secret, but it must be the same as CLIENT_ID in login.gs
+const COMPANY='fih-foxconn.com';
+const root=document.documentElement,$=i=>document.getElementById(i),x=p=>`<span class="en">${p[0]}</span><span class="zh">${p[1]}</span>`;
+// mem: for browsers that do not let the page store anything. Then the sign-in lasts until the page is closed.
+const mem={},get=k=>{try{const v=localStorage.getItem(k);if(v!==null)return v}catch(e){}return k in mem?mem[k]:null},put=(k,v)=>{delete mem[k];try{localStorage.setItem(k,v)}catch(e){mem[k]=v}},del=k=>{delete mem[k];try{localStorage.removeItem(k)}catch(e){}};
+const KEEP=['ee-in','ee-page','team-names','report']; // what this browser keeps
+// A report that was not sent stays, unless somebody presses Sign out. The board shows it only to the person who wrote it.
+const wipe=all=>{for(const k of KEEP)if(all||k!=='report')del(k);if(all)try{sessionStorage.removeItem('ee-draft')}catch(e){}};
+const read=k=>{try{return JSON.parse(get(k))}catch(e){return null}};
+// No Google cookies are sent: with them, Google fails in browsers that are signed in to several Google accounts.
+const call=async(f,p,ms=20000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+try{const r=await fetch(API,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({f,p}),signal:c.signal});return await r.json()}finally{clearTimeout(t)}};
+// Another tab of this browser signed out, or somebody else signed in there: this tab must stop too
+const same=()=>{if(!on)return true;const o=read('ee-in');if(o&&o.me.n===EE.me.n&&o.me.r===EE.me.r)return true;$('in').hidden=false;$('app').hidden=true;location.reload();return false};
+addEventListener('storage',e=>{if(e.key&&e.key!=='ee-in')return;if(on)same();else if(e.newValue&&!busy)location.reload()});
+addEventListener('pageshow',e=>{if(e.persisted)same()});addEventListener('visibilitychange',()=>{if(!document.hidden)same()});
+const SAY={out:['You are signed out here. On a shared computer, sign out of Google in this browser too. Otherwise the next person can open the board with your account.','已經登出這個網站。用共用電腦時，也要把這個瀏覽器的 Google 帳號登出，否則下一個人還能用你的帳號進來。'],end:['Your sign-in has ended. Please sign in again.','登入已經到期，請重新登入。'],nolist:['This account is not on the team list. Ask your team leader to add it.','這個帳號不在團隊名單上，請主管幫你加入。'],over:['Your temporary code has ended. Sign in with your company account, or ask your team leader.','臨時代碼已經到期。請改用公司帳號登入，或問主管。'],
+other:['This is not a company account. Choose the account that ends with your company address.','這不是公司帳號，請選公司信箱的那個帳號。'],code:['This code is wrong or has ended.','代碼不對，或已經到期。'],wait:['Too many wrong codes. Wait 10 minutes, then try again.','代碼錯誤次數太多，請等 10 分鐘再試。'],
+bad:['Google did not confirm this sign-in. Try again.','Google 沒有確認這次登入，請再試一次。'],fail:['The connection had a problem. Try again.','連線出了問題，請再試一次。'],setup:['Signing in is not set up yet.','登入功能還沒設定好。'],
+google:['The Google button did not load. Check the connection and open this page again. Some browsers inside chat apps block it: then open the page in Chrome or Safari.','Google 登入按鈕沒有出現。請檢查網路，再重新打開。有些聊天軟體內建的瀏覽器會擋，請改用 Chrome 或 Safari 打開。'],busy:['Signing in…','登入中…']};
+const note=k=>{$('innote').hidden=!k;$('innote').innerHTML=k?x(SAY[k]||SAY.fail):''};
+let on=false,busy=false,after=null; // on: the board is on the page. after: who waits for EE.again
+// what: 'wait', 'form' or 'retry'
+const screen=(what,k)=>{$('in').hidden=false;$('app').inert=true;$('inwait').hidden=what!=='wait';$('inform').hidden=what!=='form';$('inretry').hidden=what!=='retry';$('inback').hidden=!after;note(k);if(what==='form')google1()};
+const close=()=>{$('in').hidden=true;$('app').inert=false};
+let ready=null;
+const google1=async()=>{$('ingnote').hidden=true;if(!CLIENT||!API){note('setup');return}
+ready=ready||new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=no;document.head.append(s);setTimeout(no,15000)}).then(()=>google.accounts.id.initialize({client_id:CLIENT,hd:COMPANY,callback:r=>enter({c:r.credential}),cancel_on_tap_outside:false}));
+try{await ready;$('ing').replaceChildren();google.accounts.id.renderButton($('ing'),{type:'standard',theme:'outline',size:'large',text:'signin_with',width:Math.min(320,innerWidth-32),locale:root.lang==='zh-Hant'?'zh_TW':'en'})}catch(e){ready=null;$('ingnote').innerHTML=x(SAY.google);$('ingnote').hidden=false}};
+const enter=async p=>{if(busy)return;busy=true;note('busy');$('incode').lastElementChild.disabled=true;let r={k:'fail'};
+try{r=await call('in',p)}catch(e){}
+busy=false;$('incode').lastElementChild.disabled=false;
+if(r.k!=='ok'){note(r.k==='busy'?'fail':SAY[r.k]?r.k:'fail');return}
+$('intext').value='';del('team-word');del('keith-word'); // from the time of the team password
+put('ee-in',JSON.stringify({w:r.w,me:r.me,x:r.x}));
+if(on){if(EE.me.n!==r.me.n||EE.me.r!==r.me.r){EE.keep();location.reload();return} // somebody else: start again with their own page
+EE.word=r.w;close();const f=after;after=null;if(f)f(true);return}
+open()};
+// Puts the board on the page. It runs once.
+const mount=h=>{if(on)return;on=true;const a=$('app');a.innerHTML=h;close();
+for(const s of a.querySelectorAll('script')){const n=document.createElement('script');n.textContent=s.textContent;s.replaceWith(n)}};
+const ended=k=>{wipe();if(on){EE.keep();put('ee-why',k);location.reload()}else screen('form',k==='login'?'end':k)};
+const open=async()=>{const me=read('ee-in');if(!me||!me.w||!(me.x>Date.now())){const was=!!me;if(was)wipe();screen('form',was?'end':'');return}
+EE.word=me.w;EE.me=me.me;
+// The page from last time is shown at once. The Apps Script then says if this person may still see it and if there is a newer one.
+const had=read('ee-page');if(had&&had.h&&had.n===me.me.n)mount(had.h);else screen('wait');
+let r;try{r=await call('page',{w:me.w,v:had&&had.v||''},30000)}catch(e){}
+if(!r||r.k==='error'){if(!on)screen('retry','fail');return}
+if(r.k!=='ok'){if(['login','nolist','over'].includes(r.k))ended(r.k);else if(!on)screen('retry','fail');return}
+if(r.h)put('ee-page',JSON.stringify({v:r.v,n:r.me.n,h:r.h}));
+if(r.me.n!==me.me.n||r.me.r!==me.me.r){put('ee-in',JSON.stringify({...me,me:r.me}));if(on){EE.keep();location.reload();return}EE.me=r.me}
+if(!on)mount(r.h||had.h)};
+// For the board: see app.html
+// keep: puts what is being written aside before the page loads again. The board fills it in.
+const EE=window.EE={word:'',me:null,keep:()=>{},call:(f,p,ms)=>same()?call(f,p,ms):new Promise(()=>{}),
+again:k=>new Promise(ok=>{if(after)after(false);after=ok;screen('form',!k||k==='login'||k==='first'?'end':k)}),
+out:()=>{wipe(1);put('ee-why','out');try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()}};
+$('incode').onsubmit=e=>{e.preventDefault();const t=$('intext').value.trim();if(t)enter({t});else $('intext').focus()};
+$('inretry').onclick=()=>open();
+$('inback').onclick=()=>{const f=after;after=null;close();if(f)f(false)};
+$('inlang').onclick=()=>{root.lang=root.lang==='zh-Hant'?'en':'zh-Hant';put('lang',root.lang);if(!$('inform').hidden)google1()};
+if(get('lang')==='zh-Hant')root.lang='zh-Hant';
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const why=get('ee-why');del('ee-why');if(why&&!get('ee-in')){screen('form',why==='login'?'end':why)}else open();
+}
+</script>
+</body>
+</html>
